@@ -1,145 +1,119 @@
-# Website Tivi Internet
+# Website Company Profile & Backend Admin - Tivi Internet (Tivinet)
 
-Website penyedia layanan **internet WiFi**, dibangun dengan **Laravel 13 + Blade + Tailwind CSS v4**, bertema **biru laut & putih awan**.
+Website company profile penyedia layanan **internet WiFi**, dibangun dengan **Laravel 13 + Blade + Tailwind CSS v4 + MySQL (XAMPP) + DomPDF**, bergaya **Nordic Signal (modern minimalis: biru navy, putih bersih, aksen cobalt)**.
 
-## Fitur
+## Akun Administrator Default
 
-- **Beranda** — hero, **5 paket WiFi** (tampil per Mbps), keunggulan, cara pasang, tombol **Lihat Produk**
-- **Produk** — **10 paket** (10 – 500 Mbps) dibagi **2 halaman** (5 per halaman): `1` · `2` · `Berikutnya`
-- **Gradasi biru kartu otomatis**: makin tinggi Mbps, makin gelap warna kartunya (terang untuk 10 Mbps → biru laut pekat untuk 500 Mbps)
-- **Popup detail** di setiap produk → tombol **Pasang Sekarang** → langsung muncul **formulir pendaftaran pasang WiFi baru** (paket otomatis terpilih)
-- **Tentang Kami** — profil, visi, misi, nilai, lokasi + tombol Google Maps
-- **Kontak** — formulir pesan + info kontak
-- **Tombol WhatsApp mengambang** — klik → popup → *Mulai Chat* (membuka WhatsApp)
-- Data pendaftaran tersimpan di tabel `installation_requests`
+Setelah menjalankan seeder (`php artisan migrate --seed`), gunakan akun berikut untuk masuk melalui `/login`:
 
-## Kebutuhan
+- **URL Login:** `http://127.0.0.1:8000/login`
+- **Email:** `admin@example.com`
+- **Password:** `password123`
+
+> Password disimpan ter-hash menggunakan cast `hashed` pada model `User`. Disarankan segera mengganti kredensial di lingkungan produksi.
+
+## Fitur Utama
+
+### Halaman Publik (Terintegrasi Database)
+- **Beranda (`/`)**: hero, 5 paket unggulan aktif, keunggulan, alur pemasangan, 3 artikel terbaru terbit, serta popup pendaftaran pasang WiFi dan chat WhatsApp.
+- **Tentang Kami (`/tentang`)**: profil perusahaan, visi, misi, nilai, alamat, jam layanan, dan tautan Google Maps dari tabel `company_profiles`.
+- **Produk (`/produk`)**: daftar paket WiFi berstatus `aktif` dengan pagination 5 per halaman, gradasi warna per kecepatan Mbps, dan popup detail.
+- **Artikel (`/artikel` & `/artikel/{slug}`)**: daftar artikel terbit (`status = publish`) dengan pencarian, pagination, halaman detail, dan artikel terkait.
+- **Galeri (`/galeri`)**: galeri foto dokumentasi dengan filter kategori dan pagination.
+- **Kontak (`/kontak`)**: formulir kirim pesan dan informasi kontak dinamis dari database.
+
+### Backend & Panel Administrator (`/admin/*`)
+- **Autentikasi Manual (Tanpa Package Auth)**: Login (`/login`) & Logout (`POST /logout`) memakai Laravel Session (`Auth::attempt()`, `session()->regenerate()`, `session()->invalidate()`, `session()->regenerateToken()`), dilindungi middleware `auth` + `IsAdmin`.
+- **Dashboard (`/admin/dashboard`)**: kartu ringkasan jumlah Artikel, Produk, Galeri, serta pendaftaran & pesan masuk, lengkap dengan nama admin login dan pintasan cepat.
+- **CRUD Profil Perusahaan (`/admin/company-profile`)**: kelola nama perusahaan, tagline, deskripsi, visi, misi, alamat, telepon, WhatsApp, email, jam layanan, sosial media, serta upload & hapus logo.
+- **CRUD Artikel / Berita (`/admin/articles`)**: kelola judul, slug unik otomatis, ringkasan, isi, status (`draft`/`publish`), tanggal terbit, upload gambar sampul, pencarian, filter status, dan konfirmasi hapus.
+- **CRUD Produk / Layanan (`/admin/products`)**: kelola paket WiFi, kategori, kecepatan Mbps, harga, fitur, toggle unggulan/terlaris, status (`aktif`/`nonaktif`), upload gambar, pencarian, filter, dan tombol **Cetak PDF**.
+- **CRUD Galeri (`/admin/galleries`)**: kelola foto dokumentasi, kategori, keterangan, upload/ganti gambar, pencarian, dan konfirmasi hapus.
+- **Laporan PDF (`/admin/reports` & `/admin/reports/products/pdf`)**: pratinjau laporan dan ekspor daftar produk ke PDF menggunakan `barryvdh/laravel-dompdf` (kop perusahaan, judul laporan, tanggal cetak, tabel bernomor urut).
+
+## Kebutuhan Sistem
 
 | Perangkat lunak | Versi | Catatan |
 |---|---|---|
-| PHP | 8.3 atau lebih baru | aktifkan ekstensi `pdo_sqlite`, `sqlite3`, `mbstring`, `openssl`, `fileinfo`, `curl`, `zip` |
+| PHP | 8.3 atau lebih baru | aktifkan ekstensi `pdo_mysql`, `mysqli`, `mbstring`, `openssl`, `fileinfo`, `dom`, `xml`, `zip` |
+| MySQL / MariaDB | XAMPP / MariaDB 10.4+ | buat database kosong bernama `tivi_internet` |
 | Composer | 2.x | https://getcomposer.org |
 | Node.js | 20 LTS atau lebih baru | https://nodejs.org |
-| VS Code | terbaru | ekstensi: *PHP Intelephense*, *Laravel Blade Snippets* |
 
-Cek di terminal: `php -v`, `composer -V`, `node -v`.
+## Cara Menjalankan Project
 
-## Langkah menjalankan di VS Code
+1. Salin repository atau ekstrak folder project, lalu masuk ke folder project:
+   ```bash
+   cd tivi-internet
+   ```
+2. Pasang dependensi PHP dan salin konfigurasi environment:
+   ```bash
+   composer install
+   cp .env.example .env
+   php artisan key:generate
+   ```
+3. Nyalakan **MySQL (XAMPP)**, buat database kosong bernama `tivi_internet` (melalui phpMyAdmin atau terminal), lalu jalankan migrasi dan seeder:
+   ```bash
+   sudo /opt/lampp/lampp startmysql
+   /opt/lampp/bin/mysql -u root -e "CREATE DATABASE IF NOT EXISTS tivi_internet CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+   php artisan migrate --seed
+   ```
+4. Buat symbolic link untuk akses gambar upload di `storage/app/public`:
+   ```bash
+   php artisan storage:link
+   ```
+5. Pasang dependensi frontend dan build asset Vite:
+   ```bash
+   npm install
+   npm run build
+   ```
+6. Jalankan server lokal Laravel:
+   ```bash
+   php artisan serve
+   ```
+7. Buka **http://127.0.0.1:8000** untuk website publik atau **http://127.0.0.1:8000/login** untuk login admin.
 
-1. Ekstrak file zip, lalu di VS Code: **File → Open Folder…** → pilih folder `tivi-internet`.
-2. Buka terminal: **Terminal → New Terminal** (`` Ctrl+` ``).
-3. Jalankan perintah berikut satu per satu:
+## File Dump Database (`.sql`)
 
+Untuk mengekspor ulang database MySQL ke [`database/tivi_internet.sql`](database/tivi_internet.sql):
 ```bash
-# 1. Pasang dependensi PHP
-composer install
-
-# 2. Salin file pengaturan
-#    Windows (CMD / PowerShell):
-copy .env.example .env
-#    macOS / Linux:  cp .env.example .env
-
-# 3. Buat kunci aplikasi
-php artisan key:generate
-
-# 4. Buat file database SQLite
-#    Windows PowerShell:  New-Item database/database.sqlite -ItemType File
-#    Windows CMD:         type nul > database\database.sqlite
-#    macOS / Linux:       touch database/database.sqlite
-
-# 5. Buat tabel + isi 10 paket WiFi
-php artisan migrate --seed
-
-# 6. Pasang & build front-end
-npm install
-npm run build
+/opt/lampp/bin/mysqldump -u root tivi_internet > database/tivi_internet.sql
 ```
-
-4. Jalankan website:
-
+Untuk mengimpor file `.sql` ke MySQL baru:
 ```bash
-php artisan serve
+/opt/lampp/bin/mysql -u root tivi_internet < database/tivi_internet.sql
 ```
+(Atau jalankan `php artisan migrate:fresh --seed` untuk membentuk ulang seluruh tabel dan data contoh.)
 
-5. Buka **http://127.0.0.1:8000** di browser.
-
-> Saat mengubah tampilan/CSS/JS, jalankan `npm run dev` di terminal kedua (otomatis reload), atau `npm run build` lagi. Tailwind memindai kelas dari file Blade, jadi kelas baru baru muncul setelah `npm run dev`/`build` berjalan.
-
-### Menjalankan tes
+## Menjalankan Tes
 
 ```bash
 php artisan test
 ```
 
-### Masalah yang sering muncul
+## Struktur Penting
 
-| Pesan / gejala | Solusi |
-|---|---|
-| `could not find driver` | Di `php.ini` hapus tanda `;` pada `extension=pdo_sqlite` dan `extension=sqlite3`, lalu buka ulang terminal. |
-| `Vite manifest not found` | Jalankan `npm run build`. |
-| `No application encryption key has been specified` | Jalankan `php artisan key:generate`. |
-| Tampilan polos tanpa gaya | Jalankan `npm run build` (atau `npm run dev`). |
-| Port 8000 dipakai | `php artisan serve --port=8001` |
-
-### Memakai MySQL (XAMPP / Laragon) — opsional
-
-Buat database kosong (mis. `tivi`), ubah `.env`:
-
-```env
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=tivi
-DB_USERNAME=root
-DB_PASSWORD=
-```
-
-lalu `php artisan migrate --seed`.
-
-## Mengubah isi website
-
-| Yang ingin diubah | File |
-|---|---|
-| Nama, alamat, link Google Maps, nomor WhatsApp, jam layanan | `config/company.php` |
-| Paket, harga, deskripsi (10 produk) | `database/seeders/ProductSeeder.php` → lalu `php artisan migrate:fresh --seed` |
-| Paket yang tampil di beranda | kolom `is_featured` di seeder (5 paket) |
-| Jumlah produk per halaman | `app/Http/Controllers/ProductController.php` (`paginate(5)`) |
-| Warna tema | `resources/css/app.css` (bagian `@theme`) |
-| Gradasi warna kartu per kecepatan | `app/Models/Product.php` (`getCardGradientAttribute`, tiga titik warna) |
-| Kartu paket | `resources/views/partials/product-card.blade.php` |
-| Tampilan pagination | `resources/views/vendor/pagination/tivi.blade.php` |
-| Teks halaman | `resources/views/pages/*.blade.php` |
-| Formulir pendaftaran (popup) | `resources/views/partials/install-modal.blade.php` |
-| Popup detail produk | `resources/views/partials/product-modal.blade.php` |
-| Tombol WhatsApp | `resources/views/partials/whatsapp.blade.php` |
-
-**Logo:** simpan logo Anda sebagai `public/images/logo.png` — otomatis dipakai di header dan footer. Jika file belum ada, tampil logo bawaan (ikon WiFi).
-
-> **Penting:** harga paket, alamat teks, email, serta teks visi/misi adalah **contoh**. Ganti dengan data resmi sebelum website dipublikasikan.
-
-## Melihat data pendaftaran yang masuk
-
-```bash
-php artisan tinker
->>> App\Models\InstallationRequest::with('product')->latest()->get(['id','product_id','name','phone','address','status','created_at']);
-```
-
-Pesan dari halaman Kontak: `App\Models\ContactMessage::latest()->get();`
-
-## Struktur penting
-
-```
-app/Http/Controllers/   PageController, ProductController, InstallationController, ContactController
-app/Models/             Product, InstallationRequest, ContactMessage
-config/company.php      data perusahaan, WhatsApp, Google Maps
-database/migrations/    products, installation_requests, contact_messages
-database/seeders/       ProductSeeder (10 paket)
-resources/views/        layouts/, partials/, pages/
-resources/css/app.css   Tailwind v4: tema biru laut & putih awan, komponen (btn, field, modal, dll.)
-resources/js/app.js     popup (<dialog>), menu mobile, tombol WhatsApp
-routes/web.php          daftar route
-tests/Feature/          WebsiteTest (10 tes)
+```text
+app/Http/Controllers/
+  AuthController.php
+  PageController.php, ProductController.php, ArticleController.php, GalleryController.php
+  ContactController.php, InstallationController.php
+  Admin/ (DashboardController, CompanyProfileController, ArticleController, ProductController, GalleryController, ReportController)
+app/Http/Middleware/IsAdmin.php
+app/Http/Requests/ (Auth/LoginRequest + Form Request tiap modul di Admin/)
+app/Models/ (User, CompanyProfile, Article, Product, Gallery, ContactMessage, InstallationRequest)
+app/Support/ImageStorage.php
+database/
+  migrations/
+  seeders/ (AdminSeeder, CompanyProfileSeeder, ProductSeeder, ArticleSeeder, GallerySeeder)
+  tivi_internet.sql
+resources/views/
+  layouts/ (public.blade.php, app.blade.php, admin.blade.php)
+  auth/login.blade.php
+  admin/ (dashboard, company-profile, articles, products, galleries, reports)
+  pages/ (home, about, products, contact, galleries, articles/)
+routes/web.php
+tests/Feature/ (WebsiteTest, AdminAuthTest, AdminCrudTest, PublicContentTest, ReportPdfTest)
 ```
 
 Berbasis kerangka kerja [Laravel](https://laravel.com) (lisensi MIT).
-# TiviNet

@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasUniqueSlug;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Product extends Model
 {
-    use HasFactory;
+    use HasFactory, HasUniqueSlug;
 
     /**
      * Kategori paket. Kunci disimpan di database (kolom `category`).
@@ -37,8 +38,10 @@ class Product extends Model
         'description',
         'features',
         'icon',
+        'image',
         'is_featured',
         'is_popular',
+        'status',
     ];
 
     protected function casts(): array
@@ -48,6 +51,18 @@ class Product extends Model
             'is_featured' => 'boolean',
             'is_popular'  => 'boolean',
         ];
+    }
+
+    /** Scope untuk mengambil produk yang aktif ditampilkan ke publik. */
+    public function scopeActive($query)
+    {
+        return $query->where('status', 'aktif');
+    }
+
+    /** URL gambar produk jika admin mengunggah foto paket. */
+    public function getImageUrlAttribute(): ?string
+    {
+        return $this->image ? asset('storage/' . ltrim($this->image, '/')) : null;
     }
 
     /** Rentang kecepatan paket (Mbps) untuk menghitung gradasi warna kartu. */

@@ -7,12 +7,16 @@ use Illuminate\Database\Seeder;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seed the application's database.
+     * Menjalankan seluruh seeder aplikasi secara berurutan.
      */
     public function run(): void
     {
         $this->call([
+            AdminSeeder::class,
+            CompanyProfileSeeder::class,
             ProductSeeder::class,
+            ArticleSeeder::class,
+            GallerySeeder::class,
         ]);
     }
 }
