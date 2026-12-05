@@ -53,3 +53,21 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/reports', [AdminReportController::class, 'index'])->name('reports.index');
     Route::get('/reports/products/pdf', [AdminReportController::class, 'productsPdf'])->name('reports.products.pdf');
 });
+
+// Fallback penyajian gambar upload dari storage/app/public bila symlink public/storage belum tersedia di server deploy.
+Route::get('/storage/{path}', function (string $path) {
+    abort_if(str_contains($path, '..'), 404);
+
+    $disk = \Illuminate\Support\Facades\Storage::disk('public');
+    if ($disk->exists($path)) {
+        return response()->file($disk->path($path));
+    }
+
+    // Jika file bawaan seeder belum tersedia di storage (misalnya di filesystem serverless), ambil dari aset seeder.
+    $sampleFile = database_path('seeders/sample-images/' . basename($path));
+    if (preg_match('/^(articles|galleries)\/[a-z0-9._-]+$/i', $path) && is_file($sampleFile)) {
+        return response()->file($sampleFile);
+    }
+
+    abort(404);
+})->where('path', '.*');

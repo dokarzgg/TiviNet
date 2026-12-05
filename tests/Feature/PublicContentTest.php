@@ -163,4 +163,10 @@ class PublicContentTest extends TestCase
             ->assertSee('Instalasi Perangkat Baru')
             ->assertDontSee('Panel ODP Fiber');
     }
+
+    public function test_route_fallback_storage_menyajikan_gambar_seeder_dan_menolak_path_traversal(): void
+    {
+        $this->get('/storage/galleries/galeri-1.png')->assertOk();
+        $this->get('/storage/../.env')->assertNotFound();
+    }
 }

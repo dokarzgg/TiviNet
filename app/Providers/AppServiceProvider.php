@@ -5,8 +5,11 @@ namespace App\Providers;
 use App\Models\CompanyProfile;
 use App\Models\Product;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Throwable;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -17,6 +20,18 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Pada deploy serverless/edge (seperti Wasmer), jalankan migrasi + seeder awal otomatis sekali jika tabel belum ada.
+        if (app()->isProduction() && ! app()->runningInConsole()) {
+            try {
+                if (! Schema::hasTable('sessions') || ! Schema::hasTable('users')) {
+                    Artisan::call('migrate', ['--force' => true]);
+                    Artisan::call('db:seed', ['--force' => true]);
+                }
+            } catch (Throwable) {
+                // Abaikan agar error koneksi database asli tetap tampil jelas jika konfigurasi DB belum sesuai.
+            }
+        }
+
         // Pagination memakai tampilan Tailwind buatan sendiri (resources/views/vendor/pagination/tivi.blade.php).
         Paginator::defaultView('vendor.pagination.tivi');
 
